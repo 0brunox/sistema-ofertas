@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Ofertas TV</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;700;900&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Barlow',sans-serif; background:#060d20; color:white; min-height:100vh; }
+
+/* ===== ADMIN ===== */
+#admin-panel { display:block; padding:30px; max-width:980px; margin:0 auto; }
+.admin-header { text-align:center; margin-bottom:40px; }
+.admin-header h1 {
+  font-family:'Bebas Neue',sans-serif; font-size:3.2rem; letter-spacing:5px;
+  background:linear-gradient(135deg,#FFD600,#FF6B00);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.admin-header p { color:#6680aa; margin-top:8px; }
+
+.section-card {
+  background:linear-gradient(160deg,#0c1a3e,#101f4a);
+  border:1px solid #1c3570; border-radius:18px; padding:28px; margin-bottom:22px;
+}
+.section-card h2 {
+  font-family:'Barlow Condensed',sans-serif; font-size:1.1rem; font-weight:900;
+  letter-spacing:3px; text-transform:uppercase; color:#FFD600; margin-bottom:20px;
+  display:flex; align-items:center; gap:10px; border-bottom:1px solid #1c3570; padding-bottom:14px;
+}
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:0.75rem; color:#7890bb; margin-bottom:6px; letter-spacing:1.5px; text-transform:uppercase; font-weight:600; }
+input[type=text], input[type=number], input[type=password], select {
+  width:100%; background:rgba(255,255,255,0.05); border:1px solid #1c3570;
+  border-radius:8px; color:white; padding:10px 14px; font-size:0.95rem;
+  font-family:'Barlow',sans-serif; outline:none; transition:border-color 0.2s;
+}
+input:focus, select:focus { border-color:#FFD600; background:rgba(255,214,0,0.04); }
+select option { background:#0c1a3e; }
+
+/* Upload boxes — label-based, sem onclick duplicado */
+.upload-label-wrap {
+  display:block; border:2px dashed #2244aa; border-radius:12px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; transition:all 0.3s; background:rgba(255,255,255,0.02);
+  text-align:center; padding:12px; position:relative; overflow:hidden;
+}
+.upload-label-wrap:hover { border-color:#FFD600; background:rgba(255,214,0,0.04); }
+.upload-label-wrap input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.ul-label { font-size:0.72rem; color:#7890bb; letter-spacing:1px; text-transform:uppercase; font-weight:600; margin-bottom:7px; }
+.ub-icon { font-size:1.6rem; margin-bottom:5px; }
+.ub-txt  { font-size:0.7rem; color:#6688bb; line-height:1.4; }
+
+.top-uploads { display:grid; grid-template-columns:165px 165px 1fr; gap:18px; align-items:start; margin-bottom:20px; }
+.top-uploads .upload-label-wrap { height:90px; }
+.slogan-grid { display:grid; grid-template-columns:1fr 1fr 1fr 160px; gap:14px; }
+
+/* Remove.bg */
+.rmbg-row {
+  display:flex; align-items:center; gap:14px; padding:12px 16px;
+  background:rgba(80,200,120,0.06); border:1px solid rgba(80,200,120,0.2);
+  border-radius:10px; margin-bottom:18px; flex-wrap:wrap;
+}
+.rmbg-badge { font-family:'Barlow Condensed',sans-serif; font-size:0.75rem; font-weight:900; letter-spacing:2px; padding:3px 10px; border-radius:6px; background:linear-gradient(135deg,#00c853,#00897b); color:#fff; white-space:nowrap; }
+.rmbg-desc { font-size:0.78rem; color:#88aacc; flex:1; line-height:1.5; min-width:180px; }
+.rmbg-key { flex:1; min-width:200px; }
+.rmbg-toggle { display:flex; align-items:center; gap:8px; cursor:pointer; white-space:nowrap; font-size:0.8rem; color:#88aacc; }
+.toggle-sw { width:38px; height:20px; background:#1c3570; border-radius:10px; position:relative; transition:background 0.3s; flex-shrink:0; }
+.toggle-sw::after { content:''; position:absolute; width:14px; height:14px; background:#fff; border-radius:50%; top:3px; left:3px; transition:left 0.3s; }
+.toggle-sw.on { background:linear-gradient(135deg,#00c853,#00897b); }
+.toggle-sw.on::after { left:21px; }
+
+/* Produto upload — label inside grid */
+.prod-img-label {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  width:120px; height:90px; border:2px dashed #2244aa; border-radius:10px;
+  cursor:pointer; position:relative; overflow:hidden; background:rgba(255,255,255,0.02);
+  transition:all 0.2s;
+}
+.prod-img-label:hover { border-color:#FFD600; background:rgba(255,214,0,0.03); }
+.prod-img-label input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.prod-img-label img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.prod-img-label .ph { font-size:1.4rem; color:#334488; }
+.prod-img-label small { font-size:0.58rem; color:#556699; text-align:center; margin-top:3px; }
+.prod-img-label .processing-overlay {
+  position:absolute; inset:0; background:rgba(6,13,32,0.82);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  font-size:0.6rem; color:#FFD600; font-family:'Barlow Condensed',sans-serif; letter-spacing:1px;
+}
+.spinner-sm { width:22px; height:22px; border:3px solid rgba(255,214,0,0.2); border-top-color:#FFD600; border-radius:50%; animation:spin 0.7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.color-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:14px; }
+.color-item label { display:block; font-size:0.72rem; color:#7890bb; margin-bottom:6px; text-transform:uppercase; letter-spacing:1px; }
+.color-item input[type=color] { width:100%; height:42px; border:1px solid #1c3570; border-radius:8px; background:transparent; cursor:pointer; padding:2px; }
+
+.produto-form { background:rgba(0,0,0,0.25); border-radius:12px; padding:18px; margin-bottom:14px; border:1px solid #1c3570; }
+.produto-form-grid { display:grid; grid-template-columns:120px 1fr 110px 100px 40px; gap:12px; align-items:end; }
+
+.btn { padding:10px 18px; border:none; border-radius:8px; font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; }
+.btn-del { background:rgba(220,50,50,0.15); color:#ff7777; border:1px solid rgba(220,50,50,0.25); padding:6px 10px; font-size:1.1rem; }
+.btn-del:hover { background:rgba(220,50,50,0.35); }
+.btn-add { background:linear-gradient(135deg,#0a2060,#0a40aa); color:white; border:1px solid #2255cc; width:100%; padding:14px; border-radius:10px; margin-top:8px; }
+.btn-add:hover { background:linear-gradient(135deg,#0a40aa,#1a6fff); transform:translateY(-1px); }
+.btn-test { background:rgba(255,214,0,0.1); color:#FFD600; border:1px solid rgba(255,214,0,0.3); padding:9px 16px; font-size:0.85rem; border-radius:8px; cursor:pointer; font-family:'Barlow Condensed',sans-serif; font-weight:700; letter-spacing:1px; transition:all 0.2s; white-space:nowrap; }
+.btn-test:hover { background:rgba(255,214,0,0.2); }
+.btn-start { background:linear-gradient(135deg,#FF6B00,#FFD600); color:#000; font-size:1.4rem; padding:20px; border-radius:14px; letter-spacing:3px; width:100%; margin-top:12px; font-weight:900; }
+.btn-start:hover { transform:translateY(-2px); box-shadow:0 10px 40px rgba(255,180,0,0.4); }
+
+.prod-count { display:inline-block; background:linear-gradient(135deg,#FFD600,#FF6B00); color:#000; font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:1px; padding:2px 12px; border-radius:20px; margin-left:10px; }
+.empty-state { text-align:center; padding:40px; color:#334477; font-style:italic; }
+
+/* Voice tabs */
+.voice-tabs { display:flex; gap:8px; margin-bottom:20px; }
+.vtab { padding:9px 20px; border-radius:10px; border:1px solid #1c3570; background:rgba(255,255,255,0.04); color:#7890bb; font-family:'Barlow Condensed',sans-serif; font-size:0.95rem; font-weight:700; letter-spacing:1px; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:8px; }
+.vtab.active { background:linear-gradient(135deg,#0a2060,#0a40aa); border-color:#2255cc; color:white; }
+.vtab-badge { font-size:0.6rem; padding:2px 7px; border-radius:10px; background:linear-gradient(135deg,#FF6B00,#FFD600); color:#000; font-weight:900; letter-spacing:1px; }
+.vtab-badge-gray { background:#2a3a5a; color:#8899bb; }
+.el-tip { display:flex; gap:14px; align-items:flex-start; padding:14px 16px; background:linear-gradient(135deg,rgba(255,107,0,0.08),rgba(255,214,0,0.06)); border:1px solid rgba(255,150,0,0.2); border-radius:10px; margin-bottom:16px; font-size:0.8rem; color:#aabbcc; line-height:1.6; }
+.el-tip strong { color:#FFD600; }
+.el-grid  { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.el-grid2 { display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:end; margin-top:12px; }
+.el-sliders { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-top:16px; }
+.slider-item label { display:block; font-size:0.72rem; color:#7890bb; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px; font-weight:600; }
+.slider-item label span { color:#FFD600; font-family:'Bebas Neue',sans-serif; font-size:0.9rem; margin-left:6px; }
+input[type=range] { width:100%; height:4px; appearance:none; background:#1c3570; border-radius:2px; outline:none; cursor:pointer; }
+input[type=range]::-webkit-slider-thumb { appearance:none; width:16px; height:16px; border-radius:50%; background:linear-gradient(135deg,#FFD600,#FF6B00); cursor:pointer; box-shadow:0 2px 6px rgba(255,150,0,0.5); }
+.el-status { margin-top:12px; padding:10px 14px; border-radius:8px; font-size:0.8rem; font-family:'Barlow Condensed',sans-serif; letter-spacing:1px; }
+.el-status.ok { background:rgba(50,200,100,0.1); border:1px solid rgba(50,200,100,0.3); color:#50dd88; }
+.el-status.err { background:rgba(220,50,50,0.1); border:1px solid rgba(220,50,50,0.3); color:#ff7777; }
+.el-status.loading { background:rgba(255,200,0,0.08); border:1px solid rgba(255,200,0,0.2); color:#FFD600; }
+.browser-panel .voice-row { display:grid; grid-template-columns:1fr 120px auto; gap:12px; align-items:end; margin-bottom:14px; }
+.voice-tip { font-size:0.75rem; color:#8899bb; padding:10px 14px; background:rgba(255,214,0,0.05); border-left:3px solid #FFD600; border-radius:4px; line-height:1.6; margin-bottom:16px; }
+
+/* ===== APRESENTAÇÃO ===== */
+#presentation { display:none; position:fixed; inset:0; overflow:hidden; }
+.pres-bg { position:absolute; inset:0; background:linear-gradient(135deg,#003087,#0050c8 55%,#001f60); }
+.pres-deco { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.pres-deco::before { content:''; position:absolute; top:-20%; right:-8%; width:55vw; height:55vw; border-radius:50%; background:radial-gradient(circle,rgba(255,255,255,0.04),transparent 65%); }
+.pres-deco::after  { content:''; position:absolute; bottom:-20%; left:-8%; width:45vw; height:45vw; border-radius:50%; background:radial-gradient(circle,rgba(0,0,0,0.15),transparent 70%); }
+
+/* ===== TELA DE INTRODUÇÃO ===== */
+#intro-screen {
+  position:absolute; inset:0; z-index:100;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:linear-gradient(160deg,#001040,#002080 50%,#001040);
+  transition:opacity 0.8s ease;
+}
+#intro-screen.fade-out { opacity:0; pointer-events:none; }
+.intro-logo-wrap {
+  display:flex; flex-direction:column; align-items:center; gap:28px;
+  animation:introFadeIn 0.8s ease forwards;
+}
+@keyframes introFadeIn { from{opacity:0;transform:scale(0.85);} to{opacity:1;transform:scale(1);} }
+.intro-logo-img { max-width:min(55vw,360px); max-height:min(30vh,200px); object-fit:contain; filter:drop-shadow(0 0 40px rgba(255,214,0,0.4)); }
+.intro-logo-txt { font-family:'Bebas Neue',sans-serif; font-size:clamp(2.5rem,7vw,5.5rem); letter-spacing:8px; color:#FFD600; text-shadow:0 0 60px rgba(255,214,0,0.5); text-align:center; }
+.intro-slogan { font-family:'Barlow Condensed',sans-serif; font-size:clamp(1rem,2.5vw,1.8rem); font-weight:700; letter-spacing:6px; color:rgba(255,255,255,0.6); text-transform:uppercase; text-align:center; }
+.intro-pulse-ring {
+  width:clamp(180px,30vw,280px); height:clamp(180px,30vw,280px);
+  border-radius:50%; border:3px solid rgba(255,214,0,0.15);
+  position:absolute; animation:pulseRing 2s ease-out infinite;
+}
+.intro-pulse-ring:nth-child(2) { animation-delay:0.6s; }
+.intro-pulse-ring:nth-child(3) { animation-delay:1.2s; }
+@keyframes pulseRing { 0%{transform:scale(0.8);opacity:0.8;} 100%{transform:scale(2.5);opacity:0;} }
+.intro-skip { position:absolute; bottom:24px; right:28px; font-family:'Barlow Condensed',sans-serif; font-size:0.8rem; letter-spacing:2px; color:rgba(255,255,255,0.3); cursor:pointer; transition:color 0.2s; text-transform:uppercase; border:none; background:none; }
+.intro-skip:hover { color:rgba(255,255,255,0.7); }
+
+/* Orb */
+.orb {
+  position:absolute; top:50%; left:40%; transform:translate(-50%,-50%);
+  width:min(68vw,88vh); height:min(68vw,88vh); border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#FFE000,#FF9500 55%,#FF4500 85%);
+  box-shadow:0 0 80px rgba(255,170,0,0.55),0 0 200px rgba(255,100,0,0.2);
+  animation:orbPulse 4s ease-in-out infinite;
+}
+@keyframes orbPulse {
+  0%,100% { box-shadow:0 0 80px rgba(255,170,0,0.55),0 0 200px rgba(255,100,0,0.2); }
+  50%     { box-shadow:0 0 130px rgba(255,200,0,0.7),0 0 280px rgba(255,130,0,0.35); }
+}
+
+/* Badge slogan */
+.pres-badge { position:absolute; top:5%; left:3.5%; z-index:20; max-width:clamp(130px,17vw,210px); }
+.pres-badge-inner { background:linear-gradient(160deg,#001a5c,#002580); border:3px solid #FFD600; border-radius:18px; padding:14px 16px; text-align:center; box-shadow:0 0 0 1px rgba(255,214,0,0.15),0 8px 30px rgba(0,0,0,0.5); }
+.badge-l1 { font-family:'Barlow Condensed',sans-serif; font-size:clamp(0.55rem,1.2vw,0.85rem); font-weight:900; letter-spacing:5px; text-transform:uppercase; color:rgba(200,220,255,0.75); }
+.badge-l2 { font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,5vw,3.8rem); line-height:0.9; letter-spacing:3px; background:linear-gradient(180deg,#FFE500,#FF9800 55%,#FF4500); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; animation:sloganGlow 2.5s ease-in-out infinite; }
+@keyframes sloganGlow { 0%,100%{filter:drop-shadow(0 2px 6px rgba(255,150,0,0.5));} 50%{filter:drop-shadow(0 2px 18px rgba(255,220,0,0.95)) brightness(1.08);} }
+.badge-l3 { font-family:'Bebas Neue',sans-serif; font-size:clamp(0.9rem,2.2vw,1.8rem); letter-spacing:6px; color:transparent; -webkit-text-stroke:1.5px rgba(255,255,255,0.8); text-shadow:0 0 14px rgba(255,255,255,0.25); }
+
+/* Logo e nome */
+.pres-logo-img { position:absolute; top:5%; right:3.5%; z-index:20; max-width:clamp(110px,16vw,220px); max-height:78px; object-fit:contain; filter:drop-shadow(0 4px 14px rgba(0,0,0,0.5)); display:none; }
+.pres-logo-txt { position:absolute; top:5%; right:3.5%; z-index:20; font-family:'Bebas Neue',sans-serif; font-size:clamp(1.4rem,2.8vw,2.4rem); letter-spacing:3px; color:#FFD600; text-shadow:2px 2px 10px rgba(0,0,0,0.5); }
+
+/* QR */
+.pres-qr { position:absolute; bottom:18%; left:3.5%; z-index:20; text-align:center; display:none; }
+.pres-qr img { width:clamp(56px,7vw,86px); height:clamp(56px,7vw,86px); border-radius:8px; object-fit:contain; background:white; padding:4px; display:block; margin:0 auto 5px; }
+.pres-qr p { font-family:'Barlow Condensed',sans-serif; font-size:clamp(0.48rem,0.9vw,0.68rem); color:rgba(255,255,255,0.5); max-width:clamp(60px,9vw,94px); line-height:1.3; }
+
+/* Produto */
+.pres-prod-wrap { position:absolute; top:50%; left:40%; transform:translate(-50%,-50%); z-index:10; width:min(52vw,62vh); height:min(52vw,62vh); display:flex; align-items:center; justify-content:center; }
+.pres-prod-wrap img { max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 12px 40px rgba(0,0,0,0.55)); animation:floatProd 3.5s ease-in-out infinite; }
+@keyframes floatProd { 0%,100%{transform:translateY(0) scale(1);} 50%{transform:translateY(-14px) scale(1.025);} }
+.pres-prod-wrap.pop-in { animation:prodPop 0.55s cubic-bezier(0.16,1,0.3,1) both; }
+@keyframes prodPop { from{opacity:0;transform:translate(-50%,-50%) scale(0.7);} to{opacity:1;transform:translate(-50%,-50%) scale(1);} }
+
+/* Painel de preço */
+.price-panel { position:absolute; top:50%; right:1.5%; transform:translateY(-50%); z-index:20; text-align:right; width:clamp(180px,30vw,350px); }
+.pname { font-family:'Barlow Condensed',sans-serif; font-size:clamp(1.05rem,2.3vw,1.95rem); font-weight:900; color:#fff; line-height:1.1; margin-bottom:10px; text-shadow:2px 3px 10px rgba(0,0,0,0.6); display:block; word-break:break-word; }
+.pname .ch { display:inline-block; animation:chBounce 0.55s cubic-bezier(0.36,0.07,0.19,0.97) both; }
+@keyframes chBounce { 0%{transform:translateY(0) scaleY(1);} 20%{transform:translateY(-20px) scaleY(1.2);} 40%{transform:translateY(8px) scaleY(0.85);} 60%{transform:translateY(-6px) scaleY(1.06);} 80%{transform:translateY(3px) scaleY(0.97);} 100%{transform:translateY(0) scaleY(1);} }
+.price-row { display:flex; align-items:flex-start; justify-content:flex-end; gap:1px; transform-origin:right center; }
+.price-row.pop-price { animation:priceElastic 0.75s cubic-bezier(0.175,0.885,0.32,1.4) both; }
+@keyframes priceElastic { 0%{opacity:0;transform:scale(0.25) rotate(-10deg) translateX(40px);} 55%{transform:scale(1.18) rotate(2deg) translateX(-5px);} 75%{transform:scale(0.94) rotate(-1deg) translateX(2px);} 90%{transform:scale(1.04);} 100%{opacity:1;transform:scale(1) rotate(0deg) translateX(0);} }
+.price-rs  { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.7rem,4vw,3.4rem); color:#FFD600; line-height:1; margin-top:10px; text-shadow:2px 3px 10px rgba(0,0,0,0.5); }
+.price-int { font-family:'Bebas Neue',sans-serif; font-size:clamp(4.5rem,12vw,10rem); color:#FFD600; line-height:0.85; text-shadow:4px 5px 20px rgba(0,0,0,0.55),0 0 40px rgba(255,214,0,0.25); }
+.price-rcol { display:flex; flex-direction:column; align-items:flex-start; padding-top:12px; }
+.price-dec  { font-family:'Bebas Neue',sans-serif; font-size:clamp(2rem,5.5vw,4.5rem); color:#FFD600; line-height:1; text-shadow:2px 3px 10px rgba(0,0,0,0.5); }
+.price-cada { font-family:'Barlow Condensed',sans-serif; font-size:clamp(0.85rem,2vw,1.6rem); font-weight:900; color:rgba(255,255,255,0.88); letter-spacing:4px; text-transform:uppercase; }
+
+.pres-validity { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); z-index:25; font-family:'Barlow Condensed',sans-serif; font-size:clamp(0.48rem,0.95vw,0.72rem); color:rgba(255,255,255,0.42); letter-spacing:1px; text-transform:uppercase; text-align:center; white-space:nowrap; }
+.prog-wrap { position:absolute; bottom:0; left:0; right:0; height:5px; background:rgba(255,255,255,0.08); z-index:30; }
+.prog-bar  { height:100%; background:linear-gradient(90deg,#FFD600,#FF6B00); width:0%; box-shadow:0 0 10px rgba(255,200,0,0.5); }
+.slide-dots { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); z-index:30; display:flex; gap:7px; }
+.slide-dot  { width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.25); transition:all 0.35s; }
+.slide-dot.active { background:#FFD600; width:22px; border-radius:4px; }
+.pres-ctrls { position:absolute; top:18px; left:50%; transform:translateX(-50%); z-index:50; display:flex; gap:8px; opacity:0; transition:opacity 0.3s; }
+#presentation:hover .pres-ctrls { opacity:1; }
+.ctrl-btn { background:rgba(0,0,0,0.65); border:1px solid rgba(255,255,255,0.18); color:white; padding:7px 15px; border-radius:8px; cursor:pointer; font-family:'Barlow Condensed',sans-serif; font-size:0.82rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; transition:all 0.2s; }
+.ctrl-btn:hover { border-color:#FFD600; }
+</style>
+</head>
+<body>
+
+<!-- ===== ADMIN ===== -->
+<div id="admin-panel">
+  <div class="admin-header">
+    <h1>SISTEMA DE OFERTAS TV</h1>
+    <p>Configure as ofertas e inicie a apresentação animada</p>
+  </div>
+
+  <!-- Supermercado -->
+  <div class="section-card">
+    <h2>🏪 SUPERMERCADO &amp; IDENTIDADE</h2>
+    <div class="top-uploads">
+      <div>
+        <div class="ul-label">Logo do Supermercado</div>
+        <label class="upload-label-wrap" style="height:90px">
+          <div id="logo-preview"><div class="ub-icon">🏪</div><div class="ub-txt">Clique para enviar</div></div>
+          <input type="file" accept="image/*" id="logo-input" onchange="handleUp(event,'logo')">
+        </label>
+      </div>
+      <div>
+        <div class="ul-label">QR Code Promocional</div>
+        <label class="upload-label-wrap" style="height:90px">
+          <div id="qr-preview"><div class="ub-icon">📱</div><div class="ub-txt">QR Code da promo</div></div>
+          <input type="file" accept="image/*" id="qr-input" onchange="handleUp(event,'qr')">
+        </label>
+      </div>
+      <div>
+        <div class="form-group"><label>Nome do Supermercado</label><input type="text" id="store-name" value="Supermercado"></div>
+        <div class="form-group"><label>Legenda do QR Code</label><input type="text" id="qr-label" value="Escaneie para mais ofertas!"></div>
+        <div class="form-group"><label>Validade das Ofertas</label><input type="text" id="validade" placeholder="Ex: Válido até 27/02/2026"></div>
+      </div>
+    </div>
+    <div class="slogan-grid">
+      <div class="form-group" style="margin:0"><label>Slogan Linha 1</label><input type="text" id="sl1" value="SEMANA"></div>
+      <div class="form-group" style="margin:0"><label>Slogan Linha 2 (destaque)</label><input type="text" id="sl2" value="BAIXOU"></div>
+      <div class="form-group" style="margin:0"><label>Slogan Linha 3 (vazado)</label><input type="text" id="sl3" value="GERAL!"></div>
+      <div class="form-group" style="margin:0"><label>Tempo por Slide (seg)</label><input type="number" id="slide-dur" value="6" min="2" max="30"></div>
+    </div>
+  </div>
+
+  <!-- Cores -->
+  <div class="section-card">
+    <h2>🎨 CORES DO TEMA</h2>
+    <div class="color-grid">
+      <div class="color-item"><label>Fundo Principal</label><input type="color" id="c-bg1" value="#003087"></div>
+      <div class="color-item"><label>Fundo Secundário</label><input type="color" id="c-bg2" value="#0050c8"></div>
+      <div class="color-item"><label>Esfera Centro</label><input type="color" id="c-o1" value="#FFE000"></div>
+      <div class="color-item"><label>Esfera Borda</label><input type="color" id="c-o2" value="#FF4500"></div>
+      <div class="color-item"><label>Cor do Preço</label><input type="color" id="c-price" value="#FFD600"></div>
+      <div class="color-item"><label>Borda do Slogan</label><input type="color" id="c-badge" value="#FFD600"></div>
+    </div>
+  </div>
+
+  <!-- Voz -->
+  <div class="section-card">
+    <h2>🎙️ NARRAÇÃO POR VOZ</h2>
+    <div class="voice-tabs">
+      <button class="vtab active" onclick="setVoiceMode('elevenlabs',this)">ELEVENLABS <span class="vtab-badge">PRO</span></button>
+      <button class="vtab" onclick="setVoiceMode('browser',this)">NAVEGADOR <span class="vtab-badge vtab-badge-gray">GRÁTIS</span></button>
+    </div>
+
+    <div id="panel-elevenlabs">
+      <div class="el-tip">
+        <div style="font-size:1.5rem;flex-shrink:0">⚡</div>
+        <div><strong>ElevenLabs — Voz Neural Profissional</strong><br>
+        Qualidade de locutor real em português. Plano gratuito: <strong>10.000 caracteres/mês</strong>. Crie sua conta em <strong>elevenlabs.io</strong>.</div>
+      </div>
+      <div class="el-grid">
+        <div class="form-group" style="margin:0">
+          <label>API Key da ElevenLabs</label>
+          <div style="position:relative">
+            <input type="password" id="el-key" placeholder="sk_xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off">
+            <button onclick="document.getElementById('el-key').type=document.getElementById('el-key').type==='password'?'text':'password'" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#7890bb;cursor:pointer;font-size:0.75rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:1px">MOSTRAR</button>
+          </div>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>Modelo</label>
+          <select id="el-model">
+            <option value="eleven_multilingual_v2">Multilingual v2 — Melhor qualidade (pt-BR)</option>
+            <option value="eleven_turbo_v2_5">Turbo v2.5 — Mais rápido</option>
+            <option value="eleven_flash_v2_5">Flash v2.5 — Ultra rápido</option>
+          </select>
+        </div>
+      </div>
+      <div class="el-grid2">
+        <div class="form-group" style="margin:0">
+          <label>Voz <span id="el-voices-status" style="color:#556699;font-size:0.7rem;font-weight:400;letter-spacing:0;text-transform:none"></span></label>
+          <select id="el-voice-sel">
+            <option value="pNInz6obpgDQGcFmaJgB">Adam (Masculino)</option>
+            <option value="EXAVITQu4vr4xnSDxMaL">Bella (Feminino)</option>
+            <option value="TX3LPaxmHKxFdv7VOQHJ">Liam (Masculino)</option>
+            <option value="iP95p4xoKVk53GoZ742B">Chris (Masculino)</option>
+            <option value="nPczCjzI2devNBz1zQrb">Brian (Masculino)</option>
+            <option value="XB0fDUnXU5powFXDhCwa">Charlotte (Feminino)</option>
+          </select>
+        </div>
+        <button class="btn-test" onclick="loadELVoices()">🔄 CARREGAR VOZES</button>
+        <button class="btn-test" onclick="testVoice()">▶ TESTAR</button>
+      </div>
+      <div class="el-sliders">
+        <div class="slider-item"><label>Estabilidade <span id="sv-stab">0.50</span></label><input type="range" id="el-stability" min="0" max="1" step="0.05" value="0.50" oninput="document.getElementById('sv-stab').textContent=parseFloat(this.value).toFixed(2)"></div>
+        <div class="slider-item"><label>Similaridade <span id="sv-simil">0.75</span></label><input type="range" id="el-similarity" min="0" max="1" step="0.05" value="0.75" oninput="document.getElementById('sv-simil').textContent=parseFloat(this.value).toFixed(2)"></div>
+        <div class="slider-item"><label>Estilo <span id="sv-style">0.30</span></label><input type="range" id="el-style" min="0" max="1" step="0.05" value="0.30" oninput="document.getElementById('sv-style').textContent=parseFloat(this.value).toFixed(2)"></div>
+      </div>
+      <div id="el-status" class="el-status" style="display:none"></div>
+    </div>
+
+    <div id="panel-browser" style="display:none" class="browser-panel">
+      <div class="voice-tip">No Google Chrome selecione <em>"Google português do Brasil"</em> para melhor qualidade gratuita.</div>
+      <div class="voice-row">
+        <div class="form-group" style="margin:0"><label>Voz</label><select id="voice-sel"><option value="">Carregando...</option></select></div>
+        <div class="form-group" style="margin:0"><label>Velocidade</label><input type="number" id="v-rate" value="0.93" min="0.5" max="2" step="0.05"></div>
+        <button class="btn-test" onclick="testVoice()">▶ TESTAR</button>
+      </div>
+    </div>
+
+    <div style="height:16px"></div>
+    <div class="form-group">
+      <label>Texto de Introdução — narrado enquanto a logo aparece em destaque</label>
+      <input type="text" id="intro-txt" value="Confira as ofertas imperdíveis da semana! Preços válidos enquanto durarem os estoques.">
+    </div>
+    <div class="form-group">
+      <label>Modelo de narração por produto ({nome} e {preco} são variáveis)</label>
+      <input type="text" id="narr-tpl" value="{nome}! Por apenas {preco} cada!">
+    </div>
+  </div>
+
+  <!-- Produtos -->
+  <div class="section-card">
+    <h2>🛒 PRODUTOS <span class="prod-count" id="prod-count">0</span></h2>
+
+    <!-- Remove.bg -->
+    <div class="rmbg-row">
+      <span class="rmbg-badge">✨ REMOVE.BG</span>
+      <div class="rmbg-desc">Remoção automática de fundo ao fazer upload. Plano gratuito: <strong>50 imagens/mês</strong>. Chave em <strong>remove.bg/dashboard</strong></div>
+      <div class="rmbg-key form-group" style="margin:0">
+        <label>API Key do Remove.bg</label>
+        <input type="text" id="rmbg-key" placeholder="Cole sua chave aqui">
+      </div>
+      <label class="rmbg-toggle">
+        <div class="toggle-sw on" id="rmbg-toggle" onclick="toggleRmbg()"></div>
+        <span id="rmbg-toggle-lbl">Ativado</span>
+      </label>
+    </div>
+
+    <div id="prod-lista"></div>
+    <button class="btn btn-add" onclick="addProd()">＋ ADICIONAR PRODUTO</button>
+  </div>
+
+  <button class="btn btn-start" onclick="startPres()">▶ INICIAR APRESENTAÇÃO</button>
+</div>
+
+<!-- ===== APRESENTAÇÃO ===== -->
+<div id="presentation">
+  <div class="pres-bg" id="pres-bg"></div>
+  <div class="pres-deco"></div>
+  <div class="orb" id="pres-orb"></div>
+
+  <!-- Tela de Introdução (logo em destaque) -->
+  <div id="intro-screen">
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+      <div class="intro-pulse-ring"></div>
+      <div class="intro-pulse-ring"></div>
+      <div class="intro-pulse-ring"></div>
+    </div>
+    <div class="intro-logo-wrap">
+      <img id="intro-logo-img" class="intro-logo-img" src="" alt="" style="display:none">
+      <div id="intro-logo-txt" class="intro-logo-txt" style="display:none"></div>
+      <div id="intro-slogan-txt" class="intro-slogan"></div>
+    </div>
+    <button class="intro-skip" onclick="endIntro()">PULAR INTRODUÇÃO ▶</button>
+  </div>
+
+  <!-- Conteúdo dos slides -->
+  <div class="pres-badge">
+    <div class="pres-badge-inner" id="badge-inner">
+      <div class="badge-l1" id="bl1">SEMANA</div>
+      <div class="badge-l2" id="bl2">BAIXOU</div>
+      <div class="badge-l3" id="bl3">GERAL!</div>
+    </div>
+  </div>
+  <img id="pres-logo-img" class="pres-logo-img">
+  <div id="pres-logo-txt" class="pres-logo-txt"></div>
+  <div class="pres-qr" id="pres-qr"><img id="pres-qr-img" src=""><p id="pres-qr-lbl"></p></div>
+  <div class="pres-prod-wrap" id="prod-wrap"><img id="prod-img" src="" alt=""></div>
+  <div class="price-panel">
+    <span class="pname" id="pname"></span>
+    <div class="price-row" id="price-row">
+      <div class="price-rs">R$</div>
+      <div class="price-int" id="p-int">0</div>
+      <div class="price-rcol">
+        <div class="price-dec" id="p-dec">,00</div>
+        <div class="price-cada">cada</div>
+      </div>
+    </div>
+  </div>
+  <div class="pres-validity" id="pres-val"></div>
+  <div class="prog-wrap"><div class="prog-bar" id="prog-bar"></div></div>
+  <div class="slide-dots" id="slide-dots"></div>
+  <div class="pres-ctrls">
+    <button class="ctrl-btn" onclick="prevSlide()">◀ ANTERIOR</button>
+    <button class="ctrl-btn" id="pause-btn" onclick="togglePause()">⏸ PAUSAR</button>
+    <button class="ctrl-btn" onclick="nextSlide()">PRÓXIMO ▶</button>
+    <button class="ctrl-btn" onclick="stopPres()">✕ SAIR</button>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+var produtos = [], logoUrl = null, qrUrl = null, voices = [];
+var curSlide = 0, slideTimer = null, isPaused = false;
+var voiceMode = 'elevenlabs', elAudioCache = {}, currentAudio = null;
+var rmbgEnabled = true;
+
+// ===== BROWSER VOICES =====
+function loadVoices() {
+  var all = speechSynthesis.getVoices();
+  voices = [].concat(
+    all.filter(function(v){ return v.name.toLowerCase().indexOf('google') >= 0 && v.lang === 'pt-BR'; }),
+    all.filter(function(v){ return v.name.toLowerCase().indexOf('google') < 0 && v.lang === 'pt-BR'; }),
+    all.filter(function(v){ return v.lang.startsWith('pt') && v.lang !== 'pt-BR'; }),
+    all.filter(function(v){ return !v.lang.startsWith('pt'); })
+  );
+  var sel = document.getElementById('voice-sel');
+  sel.innerHTML = voices.map(function(v,i){ return '<option value="'+i+'">'+v.name+' ['+v.lang+']</option>'; }).join('') || '<option>Nenhuma voz</option>';
+}
+if (window.speechSynthesis) { speechSynthesis.onvoiceschanged = loadVoices; setTimeout(loadVoices, 600); }
+
+// ===== VOICE MODE =====
+function setVoiceMode(mode, btn) {
+  voiceMode = mode;
+  document.querySelectorAll('.vtab').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById('panel-elevenlabs').style.display = mode === 'elevenlabs' ? 'block' : 'none';
+  document.getElementById('panel-browser').style.display   = mode === 'browser'     ? 'block' : 'none';
+}
+
+// ===== REMOVE.BG TOGGLE =====
+function toggleRmbg() {
+  rmbgEnabled = !rmbgEnabled;
+  var tog = document.getElementById('rmbg-toggle');
+  var lbl = document.getElementById('rmbg-toggle-lbl');
+  tog.className = 'toggle-sw' + (rmbgEnabled ? ' on' : '');
+  lbl.textContent = rmbgEnabled ? 'Ativado' : 'Desativado';
+}
+
+// ===== REMOVE.BG =====
+async function removeBackground(imageDataUrl) {
+  var key = document.getElementById('rmbg-key').value.trim();
+  if (!key || !rmbgEnabled) return imageDataUrl;
+
+  try {
+    // Converter dataUrl para blob
+    var res = await fetch(imageDataUrl);
+    var blob = await res.blob();
+
+    var form = new FormData();
+    form.append('image_file', blob, 'image.png');
+    form.append('size', 'auto');
+
+    var r = await fetch('https://api.remove.bg/v1.0/removebg', {
+      method: 'POST',
+      headers: { 'X-Api-Key': key },
+      body: form
+    });
+
+    if (!r.ok) {
+      var err = await r.json().catch(function(){ return {}; });
+      var msg = (err.errors && err.errors[0]) ? err.errors[0].title : 'Erro ' + r.status;
+      throw new Error(msg);
+    }
+
+    var resultBlob = await r.blob();
+    return new Promise(function(resolve) {
+      var reader = new FileReader();
+      reader.onload = function(e){ resolve(e.target.result); };
+      reader.readAsDataURL(resultBlob);
+    });
+  } catch(e) {
+    console.warn('Remove.bg error:', e.message);
+    return imageDataUrl; // retorna original se falhar
+  }
+}
+
+// ===== UPLOADS (logo/qr) =====
+function handleUp(evt, type) {
+  var file = evt.target.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    if (type === 'logo') {
+      logoUrl = e.target.result;
+      document.getElementById('logo-preview').innerHTML = '<img src="'+logoUrl+'" style="width:100%;height:70px;object-fit:contain">';
+    } else {
+      qrUrl = e.target.result;
+      document.getElementById('qr-preview').innerHTML = '<img src="'+qrUrl+'" style="width:100%;height:70px;object-fit:contain;background:white;padding:3px;border-radius:6px">';
+    }
+  };
+  reader.readAsDataURL(file);
+  // reset para permitir re-upload do mesmo arquivo
+  evt.target.value = '';
+}
+
+// ===== PRODUTOS =====
+function addProd() {
+  var id = Date.now() + Math.floor(Math.random()*10000);
+  produtos.push({ id:id, nome:'', preco:'', unidade:'cada', img:null });
+  renderProds();
+}
+function rmProd(id) {
+  produtos = produtos.filter(function(p){ return p.id !== id; });
+  renderProds();
+}
+function renderProds() {
+  document.getElementById('prod-count').textContent = produtos.length;
+  var el = document.getElementById('prod-lista');
+  if (!produtos.length) {
+    el.innerHTML = '<div class="empty-state">Nenhum produto. Clique em "+ Adicionar Produto"</div>';
+    return;
+  }
+  el.innerHTML = '';
+  produtos.forEach(function(p) {
+    var d = document.createElement('div');
+    d.className = 'produto-form';
+    var imgInner = p.img
+      ? '<img src="'+p.img+'">'
+      : '<div class="ph">📷</div><small>Foto do produto</small>';
+
+    d.innerHTML =
+      '<div class="produto-form-grid">'+
+        '<label class="prod-img-label" id="lbl-'+p.id+'">'+
+          imgInner+
+          '<input type="file" accept="image/*" onchange="handleProdImg(event,'+p.id+')">'+
+        '</label>'+
+        '<div class="form-group" style="margin:0"><label>Nome do Produto</label>'+
+          '<input type="text" placeholder="Ex: Açúcar Guarani 1kg" value="'+esc(p.nome)+'" oninput="upd('+p.id+',\'nome\',this.value)"></div>'+
+        '<div class="form-group" style="margin:0"><label>Preço (R$)</label>'+
+          '<input type="text" placeholder="3,37" value="'+esc(p.preco)+'" oninput="upd('+p.id+',\'preco\',this.value)"></div>'+
+        '<div class="form-group" style="margin:0"><label>Unidade</label>'+
+          '<input type="text" placeholder="cada" value="'+esc(p.unidade||'cada')+'" oninput="upd('+p.id+',\'unidade\',this.value)"></div>'+
+        '<button class="btn btn-del" onclick="rmProd('+p.id+')" title="Remover">🗑</button>'+
+      '</div>';
+    el.appendChild(d);
+  });
+}
+
+async function handleProdImg(evt, id) {
+  var file = evt.target.files[0]; if (!file) return;
+  // reset para permitir re-upload do mesmo arquivo
+  evt.target.value = '';
+
+  var idx = produtos.findIndex(function(p){ return p.id === id; });
+  if (idx < 0) return;
+
+  // Mostrar overlay de processamento no label
+  var lbl = document.getElementById('lbl-'+id);
+  if (lbl) {
+    lbl.innerHTML =
+      '<div class="processing-overlay">'+
+        '<div class="spinner-sm"></div>'+
+        (rmbgEnabled && document.getElementById('rmbg-key').value.trim() ? 'REMOVENDO FUNDO...' : 'CARREGANDO...')+
+      '</div>'+
+      '<input type="file" accept="image/*" onchange="handleProdImg(event,'+id+')">';
+  }
+
+  var reader = new FileReader();
+  reader.onload = async function(e) {
+    var originalDataUrl = e.target.result;
+    var rmbgKey = document.getElementById('rmbg-key').value.trim();
+    var finalDataUrl = originalDataUrl;
+
+    if (rmbgEnabled && rmbgKey) {
+      finalDataUrl = await removeBackground(originalDataUrl);
+    }
+
+    var i2 = produtos.findIndex(function(p){ return p.id === id; });
+    if (i2 >= 0) {
+      produtos[i2].img = finalDataUrl;
+      renderProds();
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function upd(id, f, v) {
+  var i = produtos.findIndex(function(p){ return p.id === id; });
+  if (i >= 0) produtos[i][f] = v;
+}
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+
+// ===== APRESENTAÇÃO =====
+function startPres() {
+  if (!produtos.length) { alert('Adicione pelo menos um produto!'); return; }
+  if (produtos.some(function(p){ return !p.nome || !p.preco; })) { alert('Preencha nome e preço de todos os produtos!'); return; }
+
+  // Aplicar cores
+  var bg1 = gv('c-bg1'), bg2 = gv('c-bg2');
+  document.getElementById('pres-bg').style.background = 'linear-gradient(135deg,'+bg1+' 0%,'+bg2+' 55%,'+bg1+' 100%)';
+  var o1 = gv('c-o1'), o2 = gv('c-o2');
+  document.getElementById('pres-orb').style.background = 'radial-gradient(circle at 38% 32%,'+o1+','+mixColor(o1,o2,0.5)+' 55%,'+o2+' 85%)';
+  var pc = gv('c-price');
+  document.querySelectorAll('.price-rs,.price-int,.price-dec').forEach(function(e){ e.style.color = pc; });
+  document.getElementById('badge-inner').style.borderColor = gv('c-badge');
+
+  // Slogan / badge
+  document.getElementById('bl1').textContent = gv('sl1');
+  document.getElementById('bl2').textContent = gv('sl2');
+  document.getElementById('bl3').textContent = gv('sl3');
+  document.getElementById('pres-val').textContent = gv('validade');
+
+  // Logo no canto
+  if (logoUrl) {
+    document.getElementById('pres-logo-img').src = logoUrl;
+    document.getElementById('pres-logo-img').style.display = 'block';
+    document.getElementById('pres-logo-txt').style.display = 'none';
+  } else {
+    document.getElementById('pres-logo-img').style.display = 'none';
+    document.getElementById('pres-logo-txt').textContent = gv('store-name');
+    document.getElementById('pres-logo-txt').style.display = 'block';
+  }
+
+  // QR
+  if (qrUrl) {
+    document.getElementById('pres-qr-img').src = qrUrl;
+    document.getElementById('pres-qr-lbl').textContent = gv('qr-label');
+    document.getElementById('pres-qr').style.display = 'block';
+  } else {
+    document.getElementById('pres-qr').style.display = 'none';
+  }
+
+  // Dots
+  var dotsEl = document.getElementById('slide-dots');
+  dotsEl.innerHTML = '';
+  produtos.forEach(function(_,i){
+    var d = document.createElement('div');
+    d.className = 'slide-dot' + (i===0?' active':'');
+    dotsEl.appendChild(d);
+  });
+
+  // Mostrar apresentação
+  document.getElementById('admin-panel').style.display = 'none';
+  document.getElementById('presentation').style.display = 'block';
+
+  // Configurar tela de introdução
+  var introScreen = document.getElementById('intro-screen');
+  introScreen.style.opacity = '1';
+  introScreen.style.display = 'flex';
+  introScreen.classList.remove('fade-out');
+
+  // Tela de intro: logo centralizada em destaque
+  if (logoUrl) {
+    var iImg = document.getElementById('intro-logo-img');
+    iImg.src = logoUrl; iImg.style.display = 'block';
+    document.getElementById('intro-logo-txt').style.display = 'none';
+  } else {
+    document.getElementById('intro-logo-img').style.display = 'none';
+    var iTxt = document.getElementById('intro-logo-txt');
+    iTxt.textContent = gv('store-name'); iTxt.style.display = 'block';
+  }
+  document.getElementById('intro-slogan-txt').textContent = gv('sl1') + ' ' + gv('sl2') + ' ' + gv('sl3');
+
+  // Narrar introdução enquanto logo é exibida, depois transicionar para slides
+  curSlide = 0; isPaused = false;
+
+  var introTxt = gv('intro-txt');
+  if (introTxt) {
+    speak(introTxt, function() {
+      endIntro();
+    });
+  } else {
+    setTimeout(endIntro, 2500);
+  }
+}
+
+function endIntro() {
+  var introScreen = document.getElementById('intro-screen');
+  introScreen.classList.add('fade-out');
+  setTimeout(function() {
+    introScreen.style.display = 'none';
+    showSlide(0);
+    startTimer();
+  }, 850);
+}
+
+function showSlide(idx) {
+  var p = produtos[idx];
+
+  var wrap = document.getElementById('prod-wrap');
+  wrap.classList.remove('pop-in'); void wrap.offsetWidth; wrap.classList.add('pop-in');
+  var imgEl = document.getElementById('prod-img');
+  imgEl.src = p.img || ''; imgEl.style.opacity = p.img ? '1' : '0';
+
+  // Nome com bounce por letra
+  var nameEl = document.getElementById('pname');
+  nameEl.innerHTML = '';
+  Array.from(p.nome).forEach(function(ch, i) {
+    var sp = document.createElement('span');
+    sp.className = 'ch';
+    sp.textContent = ch === ' ' ? '\u00A0' : ch;
+    sp.style.animationDelay = (i * 38) + 'ms';
+    nameEl.appendChild(sp);
+  });
+
+  // Preço
+  var preco = (p.preco || '0').replace('R$','').trim();
+  var pts = preco.replace(',','.').split('.');
+  var inteiro = pts[0] || '0', dec = pts[1] ? pts[1].padEnd(2,'0').slice(0,2) : '00';
+  document.getElementById('p-int').textContent = inteiro;
+  document.getElementById('p-dec').textContent = ',' + dec;
+
+  var pr = document.getElementById('price-row');
+  pr.classList.remove('pop-price'); void pr.offsetWidth; pr.classList.add('pop-price');
+  pr.style.animationDelay = (Array.from(p.nome).length * 38 + 100) + 'ms';
+
+  document.querySelectorAll('.slide-dot').forEach(function(d,i){ d.className='slide-dot'+(i===idx?' active':''); });
+
+  var tpl = gv('narr-tpl') || '{nome} por apenas {preco} cada!';
+  var precoFala = inteiro + ' reais' + (dec !== '00' ? ' e ' + parseInt(dec,10) + ' centavos' : '');
+  var txt = tpl.replace('{nome}', p.nome).replace('{preco}', precoFala);
+  setTimeout(function(){ speak(txt); }, 500);
+}
+
+function nextSlide() { curSlide=(curSlide+1)%produtos.length; showSlide(curSlide); if(!isPaused){clearT();startTimer();} }
+function prevSlide() { curSlide=(curSlide-1+produtos.length)%produtos.length; showSlide(curSlide); if(!isPaused){clearT();startTimer();} }
+
+function clearT() {
+  clearTimeout(slideTimer);
+  var b = document.getElementById('prog-bar');
+  b.style.transition='none'; b.style.width='0%';
+}
+function startTimer() {
+  var dur = parseInt(gv('slide-dur')) * 1000;
+  var b = document.getElementById('prog-bar');
+  b.style.transition='none'; b.style.width='0%';
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+    b.style.transition='width '+dur+'ms linear'; b.style.width='100%';
+  }); });
+  slideTimer = setTimeout(function(){ if(!isPaused) nextSlide(); }, dur);
+}
+function togglePause() {
+  isPaused = !isPaused;
+  document.getElementById('pause-btn').textContent = isPaused ? '▶ CONTINUAR' : '⏸ PAUSAR';
+  if (!isPaused) startTimer(); else clearT();
+}
+function stopPres() {
+  clearT(); stopAudio();
+  document.getElementById('presentation').style.display = 'none';
+  document.getElementById('admin-panel').style.display = 'block';
+}
+
+// ===== ELEVENLABS =====
+async function loadELVoices() {
+  var key = document.getElementById('el-key').value.trim();
+  if (!key) { elStatus('err','⚠ Insira sua API Key primeiro'); return; }
+  elStatus('loading','⏳ Carregando vozes da conta...');
+  try {
+    var r = await fetch('https://api.elevenlabs.io/v1/voices', { headers:{'xi-api-key':key} });
+    if (!r.ok) throw new Error('Erro '+r.status+' — verifique sua API Key');
+    var data = await r.json();
+    var sel = document.getElementById('el-voice-sel');
+    sel.innerHTML = data.voices.map(function(v){
+      var lang = (v.labels && v.labels.language) ? ' — '+v.labels.language : '';
+      return '<option value="'+v.voice_id+'">'+v.name+lang+'</option>';
+    }).join('');
+    document.getElementById('el-voices-status').textContent = '✓ '+data.voices.length+' vozes';
+    elStatus('ok','✅ '+data.voices.length+' vozes carregadas! Selecione e clique em Testar.');
+    elAudioCache = {};
+  } catch(e) { elStatus('err','❌ '+e.message); }
+}
+
+async function speakElevenLabs(text, cb) {
+  var key = document.getElementById('el-key').value.trim();
+  if (!key) { speakBrowser(text, cb); return; }
+  var voiceId = document.getElementById('el-voice-sel').value;
+  var cacheKey = voiceId+'|'+text;
+  if (elAudioCache[cacheKey]) { playAudioBlob(elAudioCache[cacheKey], cb); return; }
+  try {
+    var r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voiceId, {
+      method:'POST',
+      headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},
+      body:JSON.stringify({
+        text:text, model_id:document.getElementById('el-model').value,
+        voice_settings:{
+          stability:       parseFloat(document.getElementById('el-stability').value),
+          similarity_boost:parseFloat(document.getElementById('el-similarity').value),
+          style:           parseFloat(document.getElementById('el-style').value),
+          use_speaker_boost:true
+        }
+      })
+    });
+    if (!r.ok) { var e2=await r.json().catch(function(){return{};}); throw new Error((e2.detail&&e2.detail.message)||'HTTP '+r.status); }
+    var blob = await r.blob();
+    elAudioCache[cacheKey] = blob;
+    playAudioBlob(blob, cb);
+  } catch(e) {
+    elStatus('err','⚠ ElevenLabs: '+e.message+' — usando voz do navegador');
+    speakBrowser(text, cb);
+  }
+}
+
+function playAudioBlob(blob, cb) {
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  var url = URL.createObjectURL(blob);
+  currentAudio = new Audio(url);
+  currentAudio.onended = function(){ URL.revokeObjectURL(url); if(cb) cb(); };
+  currentAudio.onerror = function(){ URL.revokeObjectURL(url); if(cb) cb(); };
+  currentAudio.play();
+}
+function stopAudio() {
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function speakBrowser(text, cb) {
+  if (!text || !window.speechSynthesis) { if(cb) cb(); return; }
+  speechSynthesis.cancel();
+  var utt = new SpeechSynthesisUtterance(text);
+  var idx = document.getElementById('voice-sel').value;
+  if (voices.length && idx !== '') utt.voice = voices[parseInt(idx,10)] || voices[0];
+  utt.rate  = parseFloat(document.getElementById('v-rate').value) || 0.93;
+  utt.pitch = 1.05; utt.lang = 'pt-BR';
+  if (cb) utt.onend = cb;
+  speechSynthesis.speak(utt);
+  var fix = setInterval(function(){ if(!speechSynthesis.speaking) clearInterval(fix); else speechSynthesis.resume(); }, 8000);
+}
+function speak(text, cb) {
+  if (!text) { if(cb) cb(); return; }
+  if (voiceMode==='elevenlabs') speakElevenLabs(text, cb);
+  else speakBrowser(text, cb);
+}
+function testVoice() { speak('Açúcar Guarani um quilo! Por apenas três reais e trinta e sete centavos cada!'); }
+function elStatus(type, msg) {
+  var el = document.getElementById('el-status');
+  el.style.display='block'; el.className='el-status '+type; el.textContent=msg;
+  if(type!=='loading') setTimeout(function(){ if(el.textContent===msg) el.style.display='none'; },5000);
+}
+
+// ===== HELPERS =====
+function gv(id) { return document.getElementById(id).value; }
+function mixColor(h1, h2, t) {
+  function p(x){ return parseInt(x,16); }
+  var r1=p(h1.slice(1,3)),g1=p(h1.slice(3,5)),b1=p(h1.slice(5,7));
+  var r2=p(h2.slice(1,3)),g2=p(h2.slice(3,5)),b2=p(h2.slice(5,7));
+  return 'rgb('+Math.round(r1+(r2-r1)*t)+','+Math.round(g1+(g2-g1)*t)+','+Math.round(b1+(b2-b1)*t)+')';
+}
+
+// ===== INIT =====
+window.onload = function() {
+  loadVoices();
+  addProd(); produtos[0].nome='Açúcar Guarani 1kg';    produtos[0].preco='3,37';
+  addProd(); produtos[1].nome='Óleo de Soja Soya 900ml'; produtos[1].preco='6,99';
+  renderProds();
+};
+</script>
+</body>
+</html>
